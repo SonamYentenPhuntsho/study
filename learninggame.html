@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spelling Bee Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 30px;
+      font-size: 1.1em;
+    }
+    .word-number {
+      text-align: center;
+      font-size: 1.3em;
+      margin-bottom: 20px;
+    }
+    .hint {
+      background: rgba(255,255,255,0.2);
+      padding: 20px;
+      border-radius: 15px;
+      font-size: 1.2em;
+      min-height: 60px;
+      margin-bottom: 25px;
+      text-align: center;
+    }
+    input {
+      width: 100%;
+      padding: 15px;
+      font-size: 1.5em;
+      border: none;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    button {
+      padding: 12px 30px;
+      font-size: 1.1em;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      margin: 0 8px;
+    }
+    .btn-check {
+      background: #4CAF50;
+      color: white;
+    }
+    .btn-next {
+      background: #2196F3;
+      color: white;
+    }
+    .feedback {
+      text-align: center;
+      font-size: 1.4em;
+      min-height: 50px;
+      margin: 15px 0;
+    }
+    .correct { color: #4CAF50; }
+    .wrong { color: #f44336; }
+    .word-list {
+      margin-top: 30px;
+      font-size: 0.9em;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🐝 Spelling Bee</h1>
+    <div class="stats">
+      <div>Score: <strong id="score">0</strong></div>
+      <div>Level: <strong id="level">1</strong></div>
+      <div>Streak: <strong id="streak">0</strong> 🔥</div>
+    </div>
+
+    <div class="word-number">Word <span id="current">1</span>/10</div>
+    
+    <div class="hint" id="hint">Click "Start Game" to begin</div>
+    
+    <input type="text" id="answer" placeholder="Type the word here..." autocomplete="off">
+    
+    <div style="text-align: center;">
+      <button class="btn-check" id="checkBtn">Check Spelling</button>
+      <button class="btn-next" id="nextBtn" style="display:none;">Next Word →</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div style="text-align: center; margin-top: 20px;">
+      <button onclick="startGame()" style="background:#fff; color:#333;">New Game</button>
+    </div>
+
+    <div class="word-list">
+      <strong>Word Bank (for practice):</strong> 
+      <span id="wordBank"></span>
+    </div>
+  </div>
+
+  <script>
+    const words = [
+      { word: "elephant", hint: "The largest land animal with a trunk" },
+      { word: "beautiful", hint: "Very pleasing to look at" },
+      { word: "mountain", hint: "A very high hill" },
+      { word: "adventure", hint: "An exciting or unusual experience" },
+      { word: "friendship", hint: "A close relationship between friends" },
+      { word: "computer", hint: "An electronic device for processing data" },
+      { word: "butterfly", hint: "An insect with colorful wings" },
+      { word: "knowledge", hint: "Information, understanding, and skills" },
+      { word: "happiness", hint: "A state of being happy" },
+      { word: "wonderful", hint: "Extremely good or marvelous" }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+    let currentWord = "";
+
+    const scoreEl = document.getElementById('score');
+    const levelEl = document.getElementById('level');
+    const streakEl = document.getElementById('streak');
+    const currentEl = document.getElementById('current');
+    const hintEl = document.getElementById('hint');
+    const answerInput = document.getElementById('answer');
+    const feedbackEl = document.getElementById('feedback');
+    const checkBtn = document.getElementById('checkBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const wordBankEl = document.getElementById('wordBank');
+
+    // Show word bank (without answers)
+    wordBankEl.textContent = words.map(w => w.word.charAt(0).toUpperCase() + '_'.repeat(w.word.length-1)).join(" • ");
+
+    function startGame() {
+      currentIndex = 0;
+      score = 0;
+      streak = 0;
+      updateStats();
+      loadWord();
+      answerInput.focus();
+    }
+
+    function loadWord() {
+      if (currentIndex >= words.length) {
+        hintEl.innerHTML = `<strong>Game Over!</strong><br>Your final score: ${score}`;
+        checkBtn.style.display = 'none';
+        nextBtn.style.display = 'none';
+        return;
+      }
+
+      currentWord = words[currentIndex].word.toLowerCase();
+      hintEl.textContent = words[currentIndex].hint;
+      currentEl.textContent = currentIndex + 1;
+      answerInput.value = "";
+      feedbackEl.textContent = "";
+      checkBtn.style.display = 'inline-block';
+      nextBtn.style.display = 'none';
+    }
+
+    function checkAnswer() {
+      const userAnswer = answerInput.value.trim().toLowerCase();
+      
+      if (userAnswer === currentWord) {
+        feedbackEl.innerHTML = "✅ Correct! Well done!";
+        feedbackEl.className = "feedback correct";
+        score += 10 + (streak * 2);
+        streak++;
+        updateStats();
+        
+        checkBtn.style.display = 'none';
+        nextBtn.style.display = 'inline-block';
+      } else {
+        feedbackEl.innerHTML = `❌ Wrong! The correct spelling is: <strong>${currentWord}</strong>`;
+        feedbackEl.className = "feedback wrong";
+        streak = 0;
+        updateStats();
+        
+        checkBtn.style.display = 'none';
+        nextBtn.style.display = 'inline-block';
+      }
+    }
+
+    function nextWord() {
+      currentIndex++;
+      loadWord();
+    }
+
+    function updateStats() {
+      scoreEl.textContent = score;
+      streakEl.textContent = streak;
+      levelEl.textContent = Math.floor(score / 30) + 1;
+    }
+
+    // Event Listeners
+    checkBtn.addEventListener('click', checkAnswer);
+    nextBtn.addEventListener('click', nextWord);
+    
+    // Allow pressing Enter key
+    answerInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        if (nextBtn.style.display !== 'none') {
+          nextWord();
+        } else {
+          checkAnswer();
+        }
+      }
+    });
+
+    // Start the game automatically on load
+    window.onload = startGame;
+  </script>
+</body>
+</html>
